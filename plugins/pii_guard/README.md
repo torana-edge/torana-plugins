@@ -86,9 +86,14 @@ use it on its own.
 
 ## Optional tool selection
 
-The default scans every tool result. To limit it, export the plugin snapshot,
-set its `config.tools` array to exact tool names, preserve `revision`, and apply
-it through the live host:
+By default, all tools are eligible. The guard scans text in the trailing
+batch of tool results and skips unknown content types and cache markers.
+It can replay earlier decisions on matching historical results. Enabling
+it mid-session leaves previously unexamined history unchecked.
+
+To limit the tools, export the plugin snapshot, set its `config.tools` array
+to tool names (matched case-insensitively), preserve `revision`, and apply it
+through the live host:
 
 ```bash
 torana plugin config get pii_guard > plugin-settings.json

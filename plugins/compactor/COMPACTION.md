@@ -27,6 +27,10 @@ The supported modes are:
 | `keyword` | `keyword_compactor` only: retain lines matching cached intent or bounded guidance derived from the historical user request and tool call, after at least one exact exposure. |
 | `model` | `compactor` only: create a summary through an operator-bound model service, guided by cached intent or the same bounded historical fallback, after at least one exact exposure, then apply it only when the economic gate passes. |
 
+Only `model` mode checks whether estimated savings cover the cost of a rewrite.
+The `deterministic` and `keyword` modes use content and size rules. They can
+shrink the prompt even when changing a cached prefix increases the bill.
+
 Mutation tools, diffs, failed commands, errors, stack traces, and similar
 safety-sensitive outputs remain exact even if a broad rule matches them.
 Model-generated compaction can never run on a fresh output.
@@ -149,8 +153,8 @@ economically gated compactor so the decision uses the final provider and model.
 `/stats` separates transformations, cache reuse, and applications, and exposes
 estimated removed tokens, cache rewrite tokens, gross savings, net savings, and
 reasons a dollar estimate was unavailable. These numbers support workload-
-specific A/B comparisons; they are not a universal percentage of the total API
-bill. It also exposes successful summarizer input, output, cache-read, and
-cache-write tokens so an A/B test can include the summarizer's actual cost.
+specific A/B comparisons. To include the cost of calls whose summaries were
+discarded, collect `plugin-egress` events from `torana feed` and reconcile
+them with provider usage. See [Count the whole experiment](README.md#count-the-whole-experiment).
 OpenAI-compatible DeepSeek responses are accounted using DeepSeek's
 `prompt_cache_hit_tokens` fields when standard OpenAI cache details are absent.

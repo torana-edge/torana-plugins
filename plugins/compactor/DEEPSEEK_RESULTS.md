@@ -75,8 +75,9 @@ two important failures:
 
 The run also found that DeepSeek cache hits were not visible through the
 standard OpenAI cache-detail field. Torana now recognizes DeepSeek's cache
-usage fields in streaming, JSON, and model-service responses, and `/stats`
-reports summarizer token usage.
+usage fields in streaming, JSON, and model-service responses. For current
+summarizer usage, inspect `plugin-egress` events in `torana feed` and follow
+[the accounting guide](README.md#count-the-whole-experiment).
 
 ## Conclusion
 

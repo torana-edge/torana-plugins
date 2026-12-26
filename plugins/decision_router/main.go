@@ -61,8 +61,8 @@ func emitReason(outcome, reason string) {
 	sdk.EmitMetric(metricDecisionName, sdk.MetricCounter, 1, map[string]string{"outcome": outcome, "reason": reason})
 }
 
-func fallback(reason string) sdk.RequestResult {
+// Local policy may still recommend a change without a classifier candidate.
+func fallback(reason string) {
 	emit(reason, "")
-	sdk.Log("decision_router: kept the current route ("+reason+")", sdk.LogLevelInfo)
-	return sdk.PassRequest()
+	sdk.Log("decision_router: skipped classifier choice ("+reason+")", sdk.LogLevelInfo)
 }

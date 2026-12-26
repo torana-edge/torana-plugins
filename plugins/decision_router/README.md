@@ -150,9 +150,22 @@ counts, average requests per turn, and a coarse context-size bucket (`0-2k`,
 `2k-8k`, `8k-32k`, `32k-128k`, `128k+`, or `unknown`). Counts are capped at
 1,000. It receives no conversation text.
 
-The answer is a closed choice among your step IDs or `hold`. Low confidence,
-timeouts, malformed answers, and endpoint failures leave the current model
-untouched. Even a valid answer only records what shadow mode *would* suggest.
+The answer must choose a step ID or `hold`. The router compares the answer's
+`confidence` with `minimum_confidence` (default 0.8). Some servers report
+`answer_confidence` or `action.act_probability` on different scales. Neither
+overrides this threshold.
+
+Starting in 0.6.2, the router skips classification when the latest user text
+exceeds `max_state_bytes` (default 8192). Signals-only requests still work. It
+ignores answers if the service reports truncated input, dropped state tokens,
+or a truncated question. It also ignores answers marked `low_confidence: true`
+or with an explicit `abstention` status other than `passed`. Some servers omit
+these optional fields, so a valid reply cannot prove the full turn was read.
+
+Low confidence, incomplete input, timeouts, malformed answers, and endpoint
+failures all remove the classifier's vote. Independent local signals such as
+repeated tool failures can still trigger a suggestion or an automatic upward
+switch, depending on the mode. Shadow mode only records the outcome.
 
 ## What the signals mean
 

@@ -1,6 +1,8 @@
 # Trim repeatable tool output without another model
 
 Apply explicit deterministic or keyword policies to selected tool results. Useful for long searches and listings that can be rerun, while keeping source reads exact.
+These policies can reduce context size even when rewriting the prompt cache
+costs more than the removed tokens save. Pricing is used for reporting only.
 
 [All plugins](../../README.md#choose-a-plugin) · [Source](main.go) · [Manifest](plugin.json) · [Settings schema](schema.json)
 
