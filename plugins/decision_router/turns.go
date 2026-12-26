@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"strings"
-	"unicode/utf8"
 
 	pbv1 "github.com/torana-edge/torana-plugin-sdk/pb/v1"
 )
@@ -41,15 +40,4 @@ func latestUserText(req *pbv1.ChatRequest) string {
 		}
 	}
 	return ""
-}
-
-func truncateUTF8(value string, maxBytes int) string {
-	if len(value) <= maxBytes {
-		return value
-	}
-	value = value[:maxBytes]
-	for !utf8.ValidString(value) {
-		value = value[:len(value)-1]
-	}
-	return value
 }

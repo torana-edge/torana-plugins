@@ -7,6 +7,7 @@ import (
 
 	sdk "github.com/torana-edge/torana-plugin-sdk"
 	pbv1 "github.com/torana-edge/torana-plugin-sdk/pb/v1"
+	"github.com/torana-edge/torana-plugin-sdk/pb/v1/jsontext"
 )
 
 const (
@@ -46,11 +47,18 @@ type systemOneQuestion struct {
 }
 type systemOneResponse struct {
 	Answers map[string]json.RawMessage `json:"answers"`
+	Usage   struct {
+		Truncated          bool     `json:"truncated"`
+		StateTokensDropped uint64   `json:"state_tokens_dropped"`
+		TruncatedQuestions []string `json:"truncated_questions"`
+	} `json:"usage"`
 }
 type choiceAnswer struct {
-	Type       string   `json:"type"`
-	Choice     string   `json:"choice"`
-	Confidence *float64 `json:"confidence"`
+	Type          string   `json:"type"`
+	Choice        string   `json:"choice"`
+	Confidence    *float64 `json:"confidence"`
+	LowConfidence bool     `json:"low_confidence"`
+	Abstention    *string  `json:"abstention"`
 }
 
 func decide(cfg config, state requestState) (string, float64, bool) {
@@ -93,13 +101,19 @@ func decide(cfg config, state requestState) (string, float64, bool) {
 		fallback("endpoint_status")
 		return "", 0, false
 	}
-	if len(response.Body) == 0 || len(response.Body) > maxResponseBytes {
+	if len(response.Body) > maxResponseBytes || jsontext.Validate(response.Body) != nil {
 		fallback("malformed_response")
 		return "", 0, false
 	}
 	var envelope systemOneResponse
 	if json.Unmarshal(response.Body, &envelope) != nil || envelope.Answers == nil {
 		fallback("malformed_response")
+		return "", 0, false
+	}
+	// A single route question is sent. Some servers return a complete-looking
+	// answer even when its input was cut. Strict Jev omits these extensions.
+	if envelope.Usage.Truncated || envelope.Usage.StateTokensDropped > 0 || len(envelope.Usage.TruncatedQuestions) > 0 {
+		fallback("classifier_truncated")
 		return "", 0, false
 	}
 	raw, exists := envelope.Answers["route"]
@@ -111,6 +125,10 @@ func decide(cfg config, state requestState) (string, float64, bool) {
 	if json.Unmarshal(raw, &answer) != nil || answer.Type != "choice" || answer.Confidence == nil ||
 		math.IsNaN(*answer.Confidence) || math.IsInf(*answer.Confidence, 0) || *answer.Confidence < 0 || *answer.Confidence > 1 {
 		fallback("malformed_answer")
+		return "", 0, false
+	}
+	if answer.LowConfidence || (answer.Abstention != nil && *answer.Abstention != "passed") {
+		fallback("classifier_abstained")
 		return "", 0, false
 	}
 	if _, exists := cfg.Routes[answer.Choice]; !exists {

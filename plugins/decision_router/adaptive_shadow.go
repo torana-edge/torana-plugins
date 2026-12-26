@@ -692,7 +692,11 @@ func shadowClassify(req *pbv1.ChatRequest, classifier shadowClassifier, ladder s
 		if strings.TrimSpace(text) == "" {
 			return "", 0, false
 		}
-		state.LatestUserTurn = truncateUTF8(text, classifier.MaxStateBytes)
+		if len(text) > classifier.MaxStateBytes {
+			fallback("classifier_turn_too_long")
+			return "", 0, false
+		}
+		state.LatestUserTurn = text
 	}
 	return decide(config{
 		DecisionModel: classifier.DecisionModel, Question: classifier.Question,
