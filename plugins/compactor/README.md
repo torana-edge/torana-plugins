@@ -1,6 +1,8 @@
 # Summarize selected historical tool results
 
-Use an operator-bound model for eligible older tool output, only when the estimated benefit clears the cache-rewrite and summarizer-cost gate.
+In `model` mode, apply a summary of older tool output only when estimated savings
+exceed cache-rewrite and summarizer costs. The separate `deterministic` mode
+shortens eligible results without this cost check.
 
 [All plugins](../../README.md#choose-a-plugin) · [Source](main.go) · [Manifest](plugin.json) · [Settings schema](schema.json)
 
@@ -143,7 +145,14 @@ Use a long successful historical search result that has already appeared unchang
 
 ## Data and failure behavior
 
-Selected output and guidance go to the bound summarizer, which can be local or remote. Remote summarization exposes that content to another provider and can incur charges. Mutation/failure evidence stays exact; model mode never reduces the first exposure. Cached replacements remain stable. This is optional and does not promise cheaper or equally good sessions. Default failure mode is pass.
+The summarizer receives selected tool output, guidance, and excerpts from up
+to five recent user or assistant messages (up to 500 source bytes each).
+`max_summarizer_input_bytes` limits the tool output only. A remote summarizer
+receives those excerpts too and may charge for the call even if the summary
+is discarded.
+
+Mutation and failure evidence stays exact. Model mode preserves the first
+exposure. Cached replacements remain stable. The default failure mode is pass.
 
 ## Combine or disable
 
